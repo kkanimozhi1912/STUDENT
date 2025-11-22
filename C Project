@@ -1,0 +1,145 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <string.h>
+
+#ifdef _WIN32
+    #include <windows.h>
+    #define wait(x) Sleep((x) * 1000)   // convert seconds → milliseconds
+#else
+    #include <unistd.h>
+    #define wait(x) sleep(x)
+#endif
+
+#define FILE_NAME "study_log.txt"
+
+// Structure to store session details
+struct StudySession {
+    int studyMinutes;
+    int breakMinutes;
+    char date[20];
+};
+
+// Function Prototypes
+void startTimer();
+void runCountdown(int seconds, const char *phase);
+void saveSessionToFile(struct StudySession *s);
+void showHistory();
+void getTodayDate(char *buffer);
+
+// Main Program
+int main() {
+    int choice;
+
+    while (1) {
+        printf("\n=====================================\n");
+        printf("       STUDENT CONCENTRATION TIMER\n");
+        printf("=====================================\n");
+        printf("1. Start a Study Session\n");
+        printf("2. View Study History\n");
+        printf("3. Exit\n");
+        printf("Enter your choice: ");
+        scanf("%d", &choice);
+
+        switch (choice) {
+            case 1:
+                startTimer();
+                break;
+
+            case 2:
+                showHistory();
+                break;
+
+            case 3:
+                printf("\nGoodbye! Stay consistent in your focus! ✨\n");
+                return 0;
+
+            default:
+                printf("\nInvalid choice. Please select again.\n");
+        }
+    }
+
+    return 0;
+}
+
+// Start a new study session
+void startTimer() {
+    struct StudySession session;
+    
+    printf("\nEnter study duration (minutes): ");
+    scanf("%d", &session.studyMinutes);
+
+    printf("Enter break duration (minutes): ");
+    scanf("%d", &session.breakMinutes);
+
+    getTodayDate(session.date);
+
+    printf("\n--------- STUDY SESSION STARTED ---------\n");
+    runCountdown(session.studyMinutes * 60, "Study");
+
+    printf("\nStudy session completed! Great job!\n");
+
+    saveSessionToFile(&session);
+
+    printf("\n--------- BREAK SESSION STARTED ---------\n");
+    runCountdown(session.breakMinutes * 60, "Break");
+
+    printf("\nBreak over! Session saved successfully.\n");
+}
+
+// Countdown timer function
+void runCountdown(int seconds, const char *phase) {
+    for (int i = seconds; i >= 0; i--) {
+        int min = i / 60;
+        int sec = i % 60;
+
+        printf("\r%s Time: %02d:%02d", phase, min, sec);
+        fflush(stdout);
+
+        wait(1);
+    }
+    printf("\n");
+}
+
+// Save session data to a file
+void saveSessionToFile(struct StudySession *s) {
+    FILE *file = fopen(FILE_NAME, "a");
+
+    if (file == NULL) {
+        printf("\nError opening file for writing!\n");
+        return;
+    }
+
+    fprintf(file, "Date: %s | Studied: %d min | Break: %d min\n",
+            s->date, s->studyMinutes, s->breakMinutes);
+
+    fclose(file);
+}
+
+// Display previous study history
+void showHistory() {
+    FILE *file = fopen(FILE_NAME, "r");
+
+    if (file == NULL) {
+        printf("\nNo study history found.\n");
+        return;
+    }
+
+    printf("\n----------- STUDY HISTORY -----------\n");
+
+    char line[200];
+    while (fgets(line, sizeof(line), file)) {
+        printf("%s", line);
+    }
+
+    fclose(file);
+}
+
+// Get current date
+void getTodayDate(char *buffer) {
+    time_t now = time(NULL);
+    struct tm *t = localtime(&now);
+
+    sprintf(buffer, "%02d-%02d-%04d",
+            t->tm_mday, t->tm_mon + 1, t->tm_year + 1900);
+}
